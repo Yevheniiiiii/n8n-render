@@ -1,0 +1,73 @@
+# Render Blueprint: n8n (free) + Render Postgres (free), region frankfurt.
+# Docs: https://render.com/docs/blueprint-spec
+databases:
+  - name: n8n-db
+    databaseName: n8n
+    user: n8n
+    plan: free
+    region: frankfurt
+
+services:
+  - type: web
+    name: n8n
+    runtime: docker
+    repo: https://github.com/Yevheniiiiii/n8n-render
+    branch: main
+    dockerfilePath: ./Dockerfile
+    plan: free
+    region: frankfurt
+    healthCheckPath: /healthz
+    envVars:
+      # Port: Render routes traffic to PORT (default 10000); n8n listens on N8N_PORT.
+      - key: PORT
+        value: "5678"
+      - key: N8N_PORT
+        value: "5678"
+      - key: N8N_PROTOCOL
+        value: https
+      - key: GENERIC_TIMEZONE
+        value: Europe/Istanbul
+      - key: TZ
+        value: Europe/Istanbul
+      # Public onrender.com URL / hostname, taken from Render's built-in vars
+      - key: WEBHOOK_URL
+        fromService:
+          type: web
+          name: n8n
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: N8N_WEBHOOK_URL
+        fromService:
+          type: web
+          name: n8n
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: N8N_HOST
+        fromService:
+          type: web
+          name: n8n
+          envVarKey: RENDER_EXTERNAL_HOSTNAME
+      # Generated once by Render and kept stable across redeploys
+      - key: N8N_ENCRYPTION_KEY
+        generateValue: true
+      # Postgres over the internal private-network URL (no SSL needed internally)
+      - key: DB_TYPE
+        value: postgresdb
+      - key: DB_POSTGRESDB_HOST
+        fromDatabase:
+          name: n8n-db
+          property: host
+      - key: DB_POSTGRESDB_PORT
+        fromDatabase:
+          name: n8n-db
+          property: port
+      - key: DB_POSTGRESDB_DATABASE
+        fromDatabase:
+          name: n8n-db
+          property: database
+      - key: DB_POSTGRESDB_USER
+        fromDatabase:
+          name: n8n-db
+          property: user
+      - key: DB_POSTGRESDB_PASSWORD
+        fromDatabase:
+          name: n8n-db
+          property: password
